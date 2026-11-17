@@ -72,6 +72,9 @@ pub(super) fn build_command(
     if let Some(hd) = &config.harddrive {
         cmd.arg("--harddrive").arg(hd);
     }
+    if let Some(fd) = &config.floppy {
+        cmd.arg("--disk-a").arg(fd);
+    }
     // After --machine/--harddrive: machine selection resets CPU defaults, and
     // --gemdos-drive/--auto refer to the mounted directory.
     cmd.args(config.options.to_args(&config.machine.to_ascii_lowercase()));

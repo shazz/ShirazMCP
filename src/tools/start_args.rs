@@ -24,6 +24,9 @@ pub struct StartArgs {
     /// auto-runs its AUTO/*.PRG). Alias: `hard_drive_dir`.
     #[serde(alias = "hard_drive_dir")]
     pub harddrive: Option<String>,
+    /// Floppy disk image for drive A (.st/.msa/.stx; must exist). Alias: `disk_a`.
+    #[serde(alias = "disk_a")]
+    pub floppy: Option<String>,
     /// "st" | "megast" | "ste" | "megaste" | "tt" | "falcon".
     pub machine: Option<String>,
     /// ST-RAM size in MiB (1-14; 14 is the 24-bit-bus hardware limit —
@@ -103,6 +106,10 @@ pub(super) fn overlay_config(
         Some(p) => Some(existing("hard_drive_dir", &p, true)?),
         None => base.harddrive,
     };
+    let floppy = match args.floppy {
+        Some(p) => Some(existing("floppy", &p, false)?),
+        None => base.floppy,
+    };
     let b = base.options;
     let options = MachineOptions {
         cpu_level: args.cpu_level.or(b.cpu_level),
@@ -130,6 +137,7 @@ pub(super) fn overlay_config(
             .unwrap_or(base.hatari_path),
         tos_path,
         harddrive,
+        floppy,
         machine: args.machine.unwrap_or(base.machine),
         memsize_mb: args.memsize_mb.unwrap_or(base.memsize_mb),
         options,

@@ -26,6 +26,8 @@ pub struct HatariConfig {
     pub hatari_path: PathBuf,
     pub tos_path: PathBuf,
     pub harddrive: Option<PathBuf>,
+    /// Floppy disk image inserted in drive A (`--disk-a`).
+    pub floppy: Option<PathBuf>,
     pub machine: String,
     pub memsize_mb: u32,
     /// CPU/TT-RAM/DSP/monitor/GEMDOS launch options (all `None` = legacy).
@@ -51,6 +53,7 @@ impl Default for HatariConfig {
             hatari_path: env_path("SHIRAZMCP_HATARI", "/usr/bin/hatari"),
             tos_path: env_path("SHIRAZMCP_TOS", "/path/to/tos.img"),
             harddrive: None,
+            floppy: None,
             machine: "ste".to_string(),
             memsize_mb: 1,
             options: MachineOptions::default(),
