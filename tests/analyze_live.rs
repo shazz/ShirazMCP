@@ -238,6 +238,7 @@ async fn state_save_load_roundtrip() {
         .state(Parameters(StateArgs {
             action: StateAction::Save,
             path: None,
+            pause: false,
         }))
         .await
         .unwrap();
@@ -252,10 +253,25 @@ async fn state_save_load_roundtrip() {
         .state(Parameters(StateArgs {
             action: StateAction::Load,
             path: Some(saved.path.clone()),
+            pause: false,
         }))
         .await
         .unwrap();
     assert_eq!(loaded.state, "running");
+
+    // pause=true: frozen in the same call — the paused-only tools work and
+    // `resume` (paused -> running) succeeds, which it cannot from running.
+    let Json(frozen) = server
+        .state(Parameters(StateArgs {
+            action: StateAction::Load,
+            path: Some(saved.path.clone()),
+            pause: true,
+        }))
+        .await
+        .unwrap();
+    assert_eq!(frozen.state, "paused");
+    assert!(server.pause().await.is_err(), "already paused: pause must be refused");
+    server.resume().await.unwrap();
 
     server.registers().await.unwrap();
 

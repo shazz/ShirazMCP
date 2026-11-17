@@ -59,6 +59,10 @@ pub struct StateArgs {
     pub action: StateAction,
     /// load: snapshot path (must be inside the session work_dir).
     pub path: Option<String>,
+    /// load: pause in the same call once the restore is confirmed, so the
+    /// machine does not free-run until the client's next call (default false).
+    #[serde(default)]
+    pub pause: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
@@ -189,6 +193,15 @@ async fn ensure_restored(proc: &mut HatariProcess, out: String) -> Result<(), Mc
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn state_args_pause_defaults_off_and_parses_on() {
+        let off: StateArgs = serde_json::from_str(r#"{"action":"load","path":"x.snap"}"#).unwrap();
+        assert!(!off.pause, "old clients (no field) must keep the running behaviour");
+        let on: StateArgs =
+            serde_json::from_str(r#"{"action":"load","path":"x.snap","pause":true}"#).unwrap();
+        assert!(on.pause);
+    }
 
     #[test]
     fn cap_output_short_passthrough() {

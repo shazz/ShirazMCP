@@ -11,6 +11,7 @@ use super::breakpoint_wire::{bare_output, cap_output, load_snapshot, save_snapsh
 use super::managed::{self, Fire};
 use super::{to_mcp, wrong_state, HatariServer};
 use crate::debug::breakpoint as bp;
+use crate::session::AnySession;
 use crate::error::Error;
 use crate::types::Addr;
 
@@ -60,7 +61,9 @@ impl HatariServer {
                        running or paused) and returns the path. \
                        action=load restores a snapshot path from inside \
                        the work dir — session must be RUNNING; restoring \
-                       clears all breakpoints and profiler data."
+                       clears all breakpoints and profiler data. \
+                       load with pause=true freezes the machine in the \
+                       same call (no free-run until the next call)."
     )]
     pub async fn state(
         &self,
@@ -200,7 +203,26 @@ impl HatariServer {
         let proc = guard
             .process_mut()
             .ok_or_else(|| wrong_state(name, "running"))?;
-        load_snapshot(proc, &raw).await
+        let mut out = load_snapshot(proc, &raw).await?;
+        if a.pause {
+            // Same transition as the `pause` tool, under the same lock: no
+            // client round-trip between the restore and the freeze.
+            let config = guard.config().clone();
+            match std::mem::replace(&mut *guard, AnySession::new(config)) {
+                AnySession::Running(s) => match s.pause().await {
+                    Ok(p) => {
+                        *guard = AnySession::Paused(p);
+                        out.state = "paused".to_string();
+                    }
+                    Err((s, e)) => {
+                        *guard = AnySession::Running(s);
+                        return Err(to_mcp(e));
+                    }
+                },
+                other => *guard = other,
+            }
+        }
+        Ok(out)
     }
 }
 
