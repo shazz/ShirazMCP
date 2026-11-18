@@ -81,7 +81,7 @@ The repo ships a usage skill that teaches an agent how to drive the tools:
 | Group | Tools |
 |---|---|
 | **Lifecycle** | `start` · `stop` · `pause` · `resume` · `status` |
-| **Debug & memory** | `registers` · `set_registers` · `read_memory` · `write_memory` · `search_memory` · `screenshot` · `machine_state` · `send_key` · `debug` |
+| **Debug & memory** | `registers` · `set_registers` · `read_memory` · `write_memory` · `search_memory` · `screenshot` · `machine_state` · `send_key` · `joystick` · `debug` |
 | **Analyze** | `disasm` · `profile` · `profile_frame` · `profile_raw` · `count_hits` · `breakpoint` · `state` · `symbols` |
 | **Reverse-engineering** | `watch` · `xrefs` · `run_frames` · `cheat_scan` |
 | **Ripper** | `rip` · `list_ripper_plugins` · `extract` · `find_picture` · `identify_music` · `rip_sample` · `bootsector` · `view_memory_as_screen` · `depack` |

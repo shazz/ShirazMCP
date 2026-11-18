@@ -23,11 +23,11 @@ const WIRE_LINE_MAX: usize = 26;
 /// = 399 bytes per poll (`char buffer[400]`, `control.c:401`; the `read()`,
 /// `control.c:409`) and never reassembles a command split across two reads
 /// (`control.c:408`'s own "assume whole command can be read in one go").
-const FIFO_READ_CAP: usize = 399;
+pub(crate) const FIFO_READ_CAP: usize = 399;
 /// Headroom for one confirm-sentinel line (`"hatari-debug evaluate
 /// $deadNNNN"`-shaped) coalescing into the same read window as a queued
 /// batch.
-const SENTINEL_HEADROOM: usize = 35;
+pub(crate) const SENTINEL_HEADROOM: usize = 35;
 
 /// Max entries per `send_key` call — bounded by Hatari's fifo read window,
 /// not by UX (P27/ADR-44). **Deviation from the phase spec**: P27.md §3.2

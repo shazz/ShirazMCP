@@ -21,6 +21,9 @@ pub mod extract;
 pub mod frames;
 pub mod input;
 pub(crate) mod input_wire;
+pub mod joystick;
+pub(crate) mod joystick_out;
+pub(crate) mod joystick_wire;
 pub mod profile_frame;
 pub(crate) mod profile_frame_wire;
 pub mod profile_raw;
@@ -160,6 +163,7 @@ impl HatariServer {
             + Self::watch_router()
             + Self::frames_router()
             + Self::input_router()
+            + Self::joystick_router()
             + Self::xrefs_router()
             + Self::cheat_router()
             + Self::ym_router()
@@ -235,7 +239,10 @@ impl ServerHandler for HatariServer {
                  to an address over a snapshot), run_frames (run exactly \
                  N VBL frames then freeze). \
                  Input: send_key (inject IKBD key/mouse events, optionally \
-                 run N frames after, for headless interactive capture). \
+                 run N frames after, for headless interactive capture), \
+                 joystick (hold port 0/1 directions + fire so the IKBD \
+                 sends real joystick packets, optionally for exactly N \
+                 frames). \
                  Cheat: cheat_scan (iterative memory-change search — snapshot, run, filter \
                  changed/increased/eq…, list survivors: find any variable with no disassembly).",
             )

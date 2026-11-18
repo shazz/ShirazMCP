@@ -120,7 +120,7 @@ fn build_sent(a: &SendKeyArgs) -> Result<Vec<String>, McpError> {
     input_wire::wire_lines(&events, action).map_err(invalid)
 }
 
-fn require_live(guard: &AnySession) -> Result<(), McpError> {
+pub(super) fn require_live(guard: &AnySession) -> Result<(), McpError> {
     match guard {
         AnySession::Stopped(_) => Err(wrong_state(guard.state_name(), "running or paused")),
         _ => Ok(()),
@@ -130,7 +130,7 @@ fn require_live(guard: &AnySession) -> Result<(), McpError> {
 /// Write every canonical wire line via `write_wrapper` (queues while
 /// frozen, serviced within one main-loop iteration while running — P27
 /// §1.2). Fails fast on the first write error (a dead child, most likely).
-async fn write_all(guard: &mut AnySession, lines: &[String]) -> Result<(), McpError> {
+pub(super) async fn write_all(guard: &mut AnySession, lines: &[String]) -> Result<(), McpError> {
     let proc = guard
         .process_mut()
         .ok_or_else(|| to_mcp(Error::Session("no live session".to_string())))?;
