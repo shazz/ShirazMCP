@@ -34,8 +34,11 @@ pub struct JoystickArgs {
     /// held across calls until the next set/release. "release": center the
     /// stick and let go of fire.
     pub action: Option<String>,
-    /// set only: hold for exactly N VBL frames (1..=5000), end PAUSED, then
-    /// queue the release (it takes effect on the next resume/run_frames).
+    /// set only: run exactly N VBL frames (1..=5000) with the state held, end
+    /// PAUSED, then queue the release. Press and release each land at
+    /// Hatari's first fifo poll of a run, so the hold is N frames shifted by
+    /// up to one poll, not cycle-exact; the release takes effect on the next
+    /// resume/run_frames/joystick call.
     pub frames: Option<u32>,
     /// Wait budget for the frames run, ms; default as run_frames.
     pub timeout_ms: Option<u64>,
@@ -52,8 +55,10 @@ impl HatariServer {
                        action: set (default; the port's state becomes \
                        exactly directions+fire and stays held across calls) \
                        or release (center + fire up). frames: N (set only) \
-                       freezes, holds for exactly N VBL frames, ends PAUSED \
-                       and queues the release for the next resume/run_frames \
+                       freezes, runs exactly N VBL frames with the state \
+                       held (lands at the first fifo poll, so ~N frames, not \
+                       cycle-exact), ends PAUSED and queues the release for \
+                       the next resume/run_frames/joystick call \
                        (joystick(..., frames) then screenshot). Without \
                        frames: a Running session gets the state within one \
                        main-loop iteration; a Paused session queues it \
@@ -148,11 +153,12 @@ async fn with_frames(
     frames::check_vbl_headroom(vbl_before, n)?;
     write_all(guard, &out.sent).await?;
     let condition = frames::vbl_condition(vbl_before, n);
-    let fire = managed::run_to_breakpoint(guard, &condition, timeout)
-        .await
-        .map_err(to_mcp)?;
-    // Released on both paths: a timed-out hold must not leave the stick stuck.
-    write_all(guard, &wire::release_lines(out.port)).await?;
+    let fire = managed::run_to_breakpoint(guard, &condition, timeout).await;
+    // Released on every path (fired, timed out, or error): a failed hold
+    // must not leave the stick stuck. The run's error wins over the release's.
+    let release = write_all(guard, &wire::release_lines(out.port)).await;
+    let fire = fire.map_err(to_mcp)?;
+    release?;
     frames_output(out, n, fire)
 }
 

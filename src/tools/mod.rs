@@ -241,7 +241,7 @@ impl ServerHandler for HatariServer {
                  Input: send_key (inject IKBD key/mouse events, optionally \
                  run N frames after, for headless interactive capture), \
                  joystick (hold port 0/1 directions + fire so the IKBD \
-                 sends real joystick packets, optionally for exactly N \
+                 sends real joystick packets, optionally for ~N \
                  frames). \
                  Cheat: cheat_scan (iterative memory-change search — snapshot, run, filter \
                  changed/increased/eq…, list survivors: find any variable with no disassembly).",

@@ -184,3 +184,47 @@ async fn joystick_set_then_release_on_running_session() {
     stop(&server).await;
     assert_no_orphan_hatari();
 }
+
+/// Back-to-back `frames` calls (the GP 500 steering loop): the first call's
+/// queued release coalesces with the second call's batch in the fifo. A
+/// one-frame hold must still reach the guest, and the second state ($04,
+/// left) must arrive intact after the first ($01, up).
+#[tokio::test]
+#[ignore = "needs DISPLAY, hatari, and the MJJ tree"]
+async fn joystick_back_to_back_one_frame_holds_both_reach_the_guest() {
+    let config = mjj_config("stacked");
+    let server = HatariServer::new(config.clone());
+    start(&server).await;
+    run_frames(&server, 50).await;
+    debug(&server, "trace acia").await;
+
+    let up = server
+        .joystick(Parameters(joy(&["up"], None, Some(1))))
+        .await
+        .unwrap()
+        .0;
+    assert_eq!(up.frames_completed, Some(true));
+    let left = server
+        .joystick(Parameters(joy(&["left"], None, Some(1))))
+        .await
+        .unwrap()
+        .0;
+    assert_eq!(left.frames_completed, Some(true));
+    run_frames(&server, 2).await;
+
+    let reads = acia_reads(&config);
+    let pos = |data: u8| reads.windows(2).position(|w| w == [0xff, data]);
+    let (p_up, p_left) = (
+        pos(0x01).expect("no $FF $01"),
+        pos(0x04).expect("no $FF $04"),
+    );
+    assert!(p_up < p_left, "up must precede left");
+    assert!(
+        reads[p_left..].windows(2).any(|w| w == [0xff, 0x00]),
+        "no final release"
+    );
+
+    debug(&server, "trace none").await;
+    stop(&server).await;
+    assert_no_orphan_hatari();
+}

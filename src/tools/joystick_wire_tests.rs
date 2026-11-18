@@ -140,10 +140,11 @@ fn bindings_are_distinct_lowercase_letters() {
 }
 
 #[test]
-fn worst_case_set_batch_fits_one_fifo_read() {
+fn worst_case_queued_release_plus_set_batch_fits_one_fifo_read() {
     let path = format!("/{}", "p".repeat(CONFIG_PATH_MAX - 1));
-    let mut batch = option_line(1, &path).unwrap().len() + 1;
-    batch += set_lines(1, &["up"])
+    let release: usize = release_lines(1).iter().map(|l| l.len() + 1).sum();
+    let mut batch = release + option_line(1, &path).unwrap().len() + 1;
+    batch += set_lines(1, &["up", "left", "fire"])
         .iter()
         .map(|l| l.len() + 1)
         .sum::<usize>();

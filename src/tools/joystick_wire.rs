@@ -14,9 +14,8 @@
 //! bindings (cursor keys, right Ctrl) are not reachable by a character event
 //! and no command-line option rebinds them, so the tool writes a tiny config
 //! file with lowercase-letter bindings and loads it at runtime with
-//! `hatari-option --joy<port> keys --configfile <file>` (`Change_Options`:
-//! joystick fields need no reset; `Configuration_Load` only touches keys
-//! present in the file).
+//! `hatari-option --joy<port> keys --configfile <file>` (no reset needed;
+//! `Configuration_Load` only touches keys present in the file).
 
 use super::frames::FRAMES_MAX;
 use super::input_wire::{ACTION_DOWN, ACTION_UP, EVENT_CMD, FIFO_READ_CAP, SENTINEL_HEADROOM};
@@ -50,12 +49,18 @@ pub(crate) const BINDINGS: [[char; 5]; 2] = [['t', 'g', 'f', 'h', 'r'], ['i', 'k
 
 /// `"hatari-event keydown i\n"` — the longest event line.
 const EVENT_LINE_MAX: usize = 23;
+/// `"hatari-event keyup i\n"`.
+const RELEASE_LINE: usize = 21;
 /// `"hatari-option --joy1 keys --configfile "` plus the trailing newline.
 const OPTION_FIXED: usize = 40;
-/// Longest config path that keeps one `set` batch (option line + five event
-/// lines) plus a confirm sentinel inside one Hatari fifo read.
-pub(crate) const CONFIG_PATH_MAX: usize =
-    FIFO_READ_CAP - SENTINEL_HEADROOM - CONTROLS.len() * EVENT_LINE_MAX - OPTION_FIXED;
+/// Longest config path that keeps one Hatari fifo read intact in the worst
+/// case: a previous `frames` call's queued release (five keyups, written
+/// while paused), then this call's option line and five event lines, plus a
+/// confirm sentinel — all coalesced in the pipe until the next resume.
+pub(crate) const CONFIG_PATH_MAX: usize = FIFO_READ_CAP
+    - SENTINEL_HEADROOM
+    - CONTROLS.len() * (EVENT_LINE_MAX + RELEASE_LINE)
+    - OPTION_FIXED;
 const _: () = assert!(CONFIG_PATH_MAX >= 64);
 
 pub(crate) fn parse_port(port: Option<u8>) -> Result<u8, String> {
