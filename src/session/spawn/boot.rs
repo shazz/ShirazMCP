@@ -75,6 +75,9 @@ pub(super) fn build_command(
     if let Some(fd) = &config.floppy {
         cmd.arg("--disk-a").arg(fd);
     }
+    if let Some(port) = config.rcon_port {
+        cmd.arg("--rcon-port").arg(port.to_string());
+    }
     // After --machine/--harddrive: machine selection resets CPU defaults, and
     // --gemdos-drive/--auto refer to the mounted directory.
     cmd.args(config.options.to_args(&config.machine.to_ascii_lowercase()));

@@ -90,6 +90,9 @@ pub struct MachineOptions {
     pub compatible: Option<bool>,
     pub cpu_exact: Option<bool>,
     pub mmu: Option<bool>,
+    /// Bus-error on unmapped 24-bit accesses (real ST aliases ST-RAM above
+    /// $E00000; protections rely on it — set false to match).
+    pub address_check: Option<bool>,
     pub addr24: Option<bool>,
     pub tt_ram_mb: Option<u32>,
     pub dsp: Option<Dsp>,
@@ -232,6 +235,7 @@ impl MachineOptions {
             ("--cpu-exact", self.cpu_exact),
             ("--mmu", self.mmu),
             ("--addr24", self.addr24),
+            ("--address-check", self.address_check),
         ] {
             if let Some(v) = v {
                 push(k, on_off(v).to_string());
@@ -335,6 +339,7 @@ mod tests {
             monitor: Some(Monitor::Vga),
             gemdos_drive: Some('C'),
             auto_run: Some("RIFT.TOS".into()),
+            address_check: None,
         }
     }
 

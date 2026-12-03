@@ -28,6 +28,8 @@ pub struct HatariConfig {
     pub harddrive: Option<PathBuf>,
     /// Floppy disk image inserted in drive A (`--disk-a`).
     pub floppy: Option<PathBuf>,
+    /// Hatari remote-console TCP port (`hatari-event` key/mouse injection).
+    pub rcon_port: Option<u16>,
     pub machine: String,
     pub memsize_mb: u32,
     /// CPU/TT-RAM/DSP/monitor/GEMDOS launch options (all `None` = legacy).
@@ -54,6 +56,7 @@ impl Default for HatariConfig {
             tos_path: env_path("SHIRAZMCP_TOS", "/path/to/tos.img"),
             harddrive: None,
             floppy: None,
+            rcon_port: None,
             machine: "ste".to_string(),
             memsize_mb: 1,
             options: MachineOptions::default(),

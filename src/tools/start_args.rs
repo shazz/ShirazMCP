@@ -27,6 +27,9 @@ pub struct StartArgs {
     /// Floppy disk image for drive A (.st/.msa/.stx; must exist). Alias: `disk_a`.
     #[serde(alias = "disk_a")]
     pub floppy: Option<String>,
+    /// Hatari remote-console TCP port for key/mouse event injection
+    /// (`hatari-event` over TCP). Unset = off; 0 also disables.
+    pub rcon_port: Option<u16>,
     /// "st" | "megast" | "ste" | "megaste" | "tt" | "falcon".
     pub machine: Option<String>,
     /// ST-RAM size in MiB (1-14; 14 is the 24-bit-bus hardware limit —
@@ -45,6 +48,10 @@ pub struct StartArgs {
     pub cpu_exact: Option<bool>,
     /// MMU emulation (needs cpu_level >= 3).
     pub mmu: Option<bool>,
+    /// Bus-error on unmapped 24-bit accesses. Real ST hardware aliases
+    /// ST-RAM above $E00000; boot-sector protections rely on it — set
+    /// false to match (Hatari `--address-check`).
+    pub address_check: Option<bool>,
     /// 24-bit addressing (the ST default). Set false for 32-bit addresses
     /// (TT-RAM, 68060); read/write/watch/disasm then accept addresses up to
     /// $FFFFFFFF.
@@ -110,6 +117,11 @@ pub(super) fn overlay_config(
         Some(p) => Some(existing("floppy", &p, false)?),
         None => base.floppy,
     };
+    let rcon_port = match args.rcon_port {
+        Some(0) => None,
+        Some(p) => Some(p),
+        None => base.rcon_port,
+    };
     let b = base.options;
     let options = MachineOptions {
         cpu_level: args.cpu_level.or(b.cpu_level),
@@ -118,6 +130,7 @@ pub(super) fn overlay_config(
         compatible: args.compatible.or(b.compatible),
         cpu_exact: args.cpu_exact.or(b.cpu_exact),
         mmu: args.mmu.or(b.mmu),
+        address_check: args.address_check.or(b.address_check),
         addr24: args.addr24.or(b.addr24),
         tt_ram_mb: args.tt_ram_mb.or(b.tt_ram_mb),
         dsp: args.dsp.or(b.dsp),
@@ -138,6 +151,7 @@ pub(super) fn overlay_config(
         tos_path,
         harddrive,
         floppy,
+        rcon_port,
         machine: args.machine.unwrap_or(base.machine),
         memsize_mb: args.memsize_mb.unwrap_or(base.memsize_mb),
         options,
@@ -264,5 +278,41 @@ mod tests {
         assert_eq!(a.harddrive.as_deref(), Some("y"));
         assert_eq!(a.fpu, Some(Fpu::F68882));
         assert!(serde_json::from_str::<StartArgs>(r#"{"monitor":"crt"}"#).is_err());
+    }
+    #[test]
+    fn rcon_port_zero_disables_and_unset_keeps_base() {
+        let set = run(StartArgs {
+            rcon_port: Some(2010),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(set.rcon_port, Some(2010));
+        let base = HatariConfig {
+            rcon_port: Some(4000),
+            ..HatariConfig::default()
+        };
+        let off = overlay_config(
+            base.clone(),
+            StartArgs {
+                rcon_port: Some(0),
+                ..Default::default()
+            },
+        );
+        assert_eq!(off.unwrap().rcon_port, None);
+        let kept = overlay_config(base, StartArgs::default()).unwrap();
+        assert_eq!(kept.rcon_port, Some(4000));
+    }
+
+    #[test]
+    fn address_check_false_reaches_the_hatari_flags() {
+        let c = run(StartArgs {
+            address_check: Some(false),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(c.options.address_check, Some(false));
+        let args = c.options.to_args("ste");
+        let at = args.iter().position(|a| a == "--address-check").unwrap();
+        assert_eq!(args[at + 1], "off");
     }
 }
